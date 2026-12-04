@@ -63,6 +63,8 @@ contextBridge.exposeInMainWorld('api', {
   syncRenameProfile: (id, label) => ipcRenderer.invoke('sync:renameProfile', id, label),
   syncDeleteProfile: (id) => ipcRenderer.invoke('sync:deleteProfile', id),
   syncSetSubscriptions: (ids) => ipcRenderer.invoke('sync:setSubscriptions', ids),
+  // 預覽同步（對齊遠端 + 三方比對，不寫入）→ { ok, error?, items, summary, settingsError }
+  syncPreview: () => ipcRenderer.invoke('sync:preview'),
 
   // 複製文字到剪貼簿
   copyText: (text) => clipboard.writeText(text),

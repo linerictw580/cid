@@ -1552,3 +1552,18 @@ body {
   color: var(--text-dim);
   margin: 6px 0 4px;
 }
+
+.sync-run__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.sync-run__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  word-break: break-all;
+}

@@ -4,6 +4,8 @@ import { homedir, hostname } from 'os'
 import { join } from 'path'
 import { probeGit } from './sync/git'
 import { scanUnits, SETTINGS_GROUP, DIR_GROUPS } from './sync/units'
+import { planSync, summarize } from './sync/engine'
+import { readState } from './sync/state'
 import {
   readManifest,
   addProfile as addProfileTo,
@@ -132,4 +134,34 @@ export function setSubscriptions(cfg, profileIds) {
     const r = setDeviceProfiles(m, id, profileIds)
     return r.ok ? { ...r, message: `chore: 更新 ${id} 訂閱的 profile` } : r
   })
+}
+
+// ===== 雙向同步 =====
+
+// 本機同步狀態（上次同步成功時各單元的 hash），不進 repo
+function statePath() {
+  return join(app.getPath('userData'), 'sync-state.json')
+}
+
+// 預覽同步：對齊遠端後計算三方比對結果（不寫入 ~/.claude 與 repo）。
+// 回傳 { ok, error?, items, summary, settingsError }
+export async function previewSync(cfg = {}) {
+  const dir = repoDir()
+  if (!cfg.deviceId || !existsSync(join(dir, '.git')))
+    return { ok: false, error: '尚未連線到同步 repo。' }
+  const a = await alignRemote(dir)
+  if (!a.ok) return { ok: false, error: a.error }
+  const manifest = readManifest(dir)
+  if (!manifest || manifest.schemaVersion !== SCHEMA_VERSION)
+    return { ok: false, error: '同步 repo 格式與此版 CIM 不符，請重新連線。' }
+
+  const { items, settingsError } = planSync({
+    claudeDir: claudeDir(),
+    repoDir: dir,
+    home: homedir(),
+    deviceId: cfg.deviceId,
+    manifest,
+    state: readState(statePath())
+  })
+  return { ok: true, items, summary: summarize(items), settingsError }
 }

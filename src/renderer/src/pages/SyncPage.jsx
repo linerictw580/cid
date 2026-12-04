@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import SyncProfiles from '../components/SyncProfiles'
+import SyncRun from '../components/SyncRun'
 import ConfirmDialog from '../components/ConfirmDialog'
 
 // 跨裝置設定同步（設計見 docs/sync-design.md v2）
@@ -86,10 +87,7 @@ export default function SyncPage() {
 
             <SyncProfiles status={status} onChanged={load} />
 
-            <div className="field">
-              <span className="field__label">同步</span>
-              <p className="field__hint">一鍵雙向同步建置中。</p>
-            </div>
+            <SyncRun status={status} />
 
             <div className="field">
               <button className="btn" disabled={busy} onClick={handleDisconnect}>

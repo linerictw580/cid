@@ -21,7 +21,8 @@ import {
   addProfile,
   renameProfile,
   deleteProfile,
-  setSubscriptions
+  setSubscriptions,
+  previewSync
 } from './sync'
 
 export function registerIpc() {
@@ -141,6 +142,7 @@ export function registerIpc() {
   )
   ipcMain.handle('sync:deleteProfile', (event, id) => deleteProfile(store.get('sync'), id))
   ipcMain.handle('sync:setSubscriptions', (event, ids) => setSubscriptions(store.get('sync'), ids))
+  ipcMain.handle('sync:preview', () => previewSync(store.get('sync')))
 
   // 自動更新：手動檢查 / 下載 / 安裝（事件另由 updater 主動推送給 renderer）
   ipcMain.handle('updater:check', () => checkForUpdate())
