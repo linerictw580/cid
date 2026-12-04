@@ -1487,10 +1487,6 @@ body {
   border-bottom: none;
 }
 
-.sync-list__row.is-absent {
-  opacity: 0.5;
-}
-
 .sync-list__name {
   display: flex;
   align-items: baseline;
@@ -1510,11 +1506,6 @@ body {
   border: 1px solid var(--border);
   color: var(--text-dim);
   flex-shrink: 0;
-}
-
-.sync-list__tag.is-present {
-  color: var(--accent);
-  border-color: var(--accent);
 }
 
 .sync-remote-url {
