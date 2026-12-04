@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import Dropdown from './Dropdown'
+import ConfirmDialog from './ConfirmDialog'
+import { optionsFor, toDecision, SKIP } from '../syncDecisions'
 
 // 一鍵雙向同步：檢查變更（對齊遠端 + 三方比對）→ 預覽 →（後續 stage）套用。
 
@@ -65,8 +68,11 @@ export default function SyncRun({ status, onSynced }) {
   const [error, setError] = useState(null)
   const [plan, setPlan] = useState(null)
   const [result, setResult] = useState(null)
+  const [choices, setChoices] = useState({}) // unitPath → 下拉選單值
+  const [confirmDelete, setConfirmDelete] = useState(null) // 待確認的刪除項目
 
   const profileLabel = (id) => (status.profiles.find((p) => p.id === id) || {}).label || id || '—'
+  const subscribedProfiles = status.profiles.filter((p) => status.subscribed.includes(p.id))
 
   const check = async ({ keepResult = false } = {}) => {
     setBusy('check')
@@ -74,6 +80,7 @@ export default function SyncRun({ status, onSynced }) {
     if (!keepResult) setResult(null)
     const r = await window.api.syncPreview()
     setBusy(null)
+    setChoices({})
     if (!r.ok) {
       setPlan(null)
       return setError(r.error || '檢查失敗')
@@ -81,15 +88,25 @@ export default function SyncRun({ status, onSynced }) {
     setPlan(r)
   }
 
-  const apply = async (decisions = {}) => {
+  const decisions = () => {
+    const out = {}
+    for (const item of plan.items) {
+      const d = toDecision(item, choices[item.path])
+      if (d) out[item.path] = d
+    }
+    return out
+  }
+
+  const apply = async () => {
+    setConfirmDelete(null)
     setBusy('apply')
     setError(null)
     setResult(null)
-    const r = await window.api.syncApply(decisions)
+    const r = await window.api.syncApply(decisions())
     setBusy(null)
     if (!r.ok) {
       setError(r.error || '同步失敗')
-      if (r.replan) await check()
+      if (r.replan) await check({ keepResult: true })
       return
     }
     setResult(r)
@@ -97,7 +114,35 @@ export default function SyncRun({ status, onSynced }) {
     await check({ keepResult: true })
   }
 
+  // 有刪除類決策時先彙整確認
+  const requestApply = () => {
+    const deletions = plan.items.filter((i) => {
+      const d = toDecision(i, choices[i.path])
+      return d && (d.choice === 'delete-local' || d.choice === 'delete-remote')
+    })
+    if (deletions.length > 0) setConfirmDelete(deletions)
+    else apply()
+  }
+
+  const newItems = plan ? plan.items.filter((i) => i.action === 'new') : []
+  const setAllNew = (value) => {
+    setChoices((c) => {
+      const next = { ...c }
+      for (const i of newItems) next[i.path] = value
+      return next
+    })
+  }
+  const bulkOptions = [
+    { value: SKIP, label: '全部新項目…' },
+    ...subscribedProfiles.map((p) => ({ value: `assign:${p.id}`, label: `全部同步到「${p.label}」` })),
+    { value: 'ignore', label: '全部設為不同步' }
+  ]
+
+  const decidedCount = plan
+    ? plan.items.filter((i) => toDecision(i, choices[i.path])).length
+    : 0
   const autoCount = plan ? plan.summary.push + plan.summary.pull : 0
+  const undecided = plan ? plan.summary.decisions - decidedCount : 0
 
   return (
     <div className="field">
@@ -106,8 +151,8 @@ export default function SyncRun({ status, onSynced }) {
         <button className="btn" disabled={!!busy} onClick={() => check()}>
           {busy === 'check' ? '檢查中…' : '檢查變更'}
         </button>
-        {plan && autoCount > 0 && (
-          <button className="btn btn--primary" disabled={!!busy} onClick={() => apply()}>
+        {plan && autoCount + decidedCount > 0 && (
+          <button className="btn btn--primary" disabled={!!busy} onClick={requestApply}>
             {busy === 'apply' ? '同步中…' : '套用同步'}
           </button>
         )}
@@ -141,13 +186,19 @@ export default function SyncRun({ status, onSynced }) {
         SECTIONS.map((sec) => {
           const items = plan.items.filter(sec.match)
           if (items.length === 0) return null
+          const deciding = sec.key === 'decide'
           return (
             <div key={sec.key} className="unit-group">
               <div className="unit-group__title">
                 {sec.title}
                 <span className="sync-list__count">· {items.length} 項</span>
               </div>
-              <ul className="sync-list">
+              {deciding && newItems.length > 1 && (
+                <div className="sync-run__bulk">
+                  <Dropdown value={SKIP} options={bulkOptions} onChange={setAllNew} />
+                </div>
+              )}
+              <ul className={`sync-list ${deciding ? 'sync-list--menus' : ''}`}>
                 {items.map((i) => (
                   <li key={i.path} className="sync-list__row">
                     <span className="sync-run__item">
@@ -156,8 +207,18 @@ export default function SyncRun({ status, onSynced }) {
                         <span className="sync-list__count">{reasonOf(i, profileLabel)}</span>
                       )}
                     </span>
-                    {i.profile && sec.key !== 'notice' && (
-                      <span className="sync-list__tag">{profileLabel(i.profile)}</span>
+                    {deciding ? (
+                      <Dropdown
+                        align="right"
+                        value={choices[i.path] || SKIP}
+                        options={optionsFor(i, subscribedProfiles)}
+                        onChange={(v) => setChoices((c) => ({ ...c, [i.path]: v }))}
+                      />
+                    ) : (
+                      i.profile &&
+                      sec.key !== 'notice' && (
+                        <span className="sync-list__tag">{profileLabel(i.profile)}</span>
+                      )
                     )}
                   </li>
                 ))}
@@ -169,9 +230,24 @@ export default function SyncRun({ status, onSynced }) {
       {plan && plan.items.every((i) => i.action === 'none') && (
         <p className="field__hint">本機與 repo 已同步，沒有需要處理的項目。</p>
       )}
-      {plan && plan.summary.decisions > 0 && (
-        <p className="field__hint">「需要你決定」的項目暫不處理（決策介面建置中），套用同步只會執行推送與拉取。</p>
+      {plan && undecided > 0 && (
+        <p className="field__hint">還有 {undecided} 個項目略過，下次同步時會再詢問。</p>
       )}
+
+      <ConfirmDialog
+        open={!!confirmDelete}
+        title="確認刪除"
+        message={
+          confirmDelete
+            ? `將刪除以下 ${confirmDelete.length} 個項目：${confirmDelete
+                .map(unitName)
+                .join('、')}。刪除本機的項目會先備份；從 repo 刪除後，其他裝置同步時也會詢問是否刪除。`
+            : ''
+        }
+        confirmText="刪除並同步"
+        onConfirm={apply}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   )
 }
