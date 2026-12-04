@@ -53,13 +53,16 @@ contextBridge.exposeInMainWorld('api', {
 
   // 跨裝置設定同步
   syncScanLocal: () => ipcRenderer.invoke('sync:scanLocal'), // 回傳 { claudeDir, items }
-  syncGetStatus: () => ipcRenderer.invoke('sync:getStatus'), // 回傳 { git, connected, remoteUrl, deviceId, hostname, devices }
-  syncConnect: (payload) => ipcRenderer.invoke('sync:connect', payload), // { remoteUrl, deviceId } → { ok, error?, devices? }
+  // opts: { refresh }，refresh 時先對齊遠端。回傳 { git, connected, remoteUrl, deviceId, hostname, profiles, devices, subscribed, refreshError }
+  syncGetStatus: (opts) => ipcRenderer.invoke('sync:getStatus', opts),
+  // { remoteUrl, deviceId, reinitLegacy } → { ok, error?, legacy? }（legacy：舊格式 repo，需確認後以 reinitLegacy 重試）
+  syncConnect: (payload) => ipcRenderer.invoke('sync:connect', payload),
   syncDisconnect: () => ipcRenderer.invoke('sync:disconnect'),
-  syncGetPushPlan: () => ipcRenderer.invoke('sync:getPushPlan'), // 回傳 { deviceId, units }
-  syncPush: (assignments) => ipcRenderer.invoke('sync:push', assignments), // [{ path, type, scope }] → { ok, error?, pushed, noChange }
-  syncPreviewPull: () => ipcRenderer.invoke('sync:previewPull'), // 回傳 { ok, actions, pullError }
-  syncApplyPull: () => ipcRenderer.invoke('sync:applyPull'), // 回傳 { ok, created, overwritten, removed, backupDir }
+  // profile 管理與本機訂閱，皆回傳 { ok, error? }
+  syncAddProfile: (label) => ipcRenderer.invoke('sync:addProfile', label),
+  syncRenameProfile: (id, label) => ipcRenderer.invoke('sync:renameProfile', id, label),
+  syncDeleteProfile: (id) => ipcRenderer.invoke('sync:deleteProfile', id),
+  syncSetSubscriptions: (ids) => ipcRenderer.invoke('sync:setSubscriptions', ids),
 
   // 複製文字到剪貼簿
   copyText: (text) => clipboard.writeText(text),

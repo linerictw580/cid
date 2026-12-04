@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import SyncPush from '../components/SyncPush'
-import SyncPull from '../components/SyncPull'
+import SyncProfiles from '../components/SyncProfiles'
+import ConfirmDialog from '../components/ConfirmDialog'
 
-// 跨裝置設定同步
-// Stage 2：偵測系統 git、連線到私有 repo（clone / 初始化骨架 / 註冊本機裝置）。
-// Stage 3：連線後可逐單元推送本機設定到 repo（共用 / 僅本機 / 不同步）。
-// Stage 4：從 repo 拉取合併後 materialize 回本機 ~/.claude（覆寫前備份）。
+// 跨裝置設定同步（設計見 docs/sync-design.md v2）
+// 連線私有 repo → 管理 profile 與本機訂閱 →（建置中）一鍵雙向同步
 export default function SyncPage() {
   const [status, setStatus] = useState(null)
   const [scan, setScan] = useState(null)
@@ -13,26 +11,30 @@ export default function SyncPage() {
   const [deviceId, setDeviceId] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [legacyConfirm, setLegacyConfirm] = useState(false)
 
-  const load = async () => {
-    const st = await window.api.syncGetStatus()
+  // refresh：先對齊遠端，取得其他裝置新增的 profile / 裝置
+  const load = async (refresh = false) => {
+    const st = await window.api.syncGetStatus({ refresh })
     setStatus(st)
     setRemoteUrl(st.remoteUrl || '')
     setDeviceId(st.deviceId || st.hostname || '')
   }
 
   useEffect(() => {
-    load()
+    // 先顯示本機快取，再於背景對齊遠端
+    load().then(() => load(true))
     window.api.syncScanLocal().then(setScan)
   }, [])
 
   if (!status) return null
 
-  const handleConnect = async () => {
+  const handleConnect = async (reinitLegacy = false) => {
     setBusy(true)
     setError(null)
-    const r = await window.api.syncConnect({ remoteUrl, deviceId })
+    const r = await window.api.syncConnect({ remoteUrl, deviceId, reinitLegacy })
     setBusy(false)
+    if (r.legacy) return setLegacyConfirm(true)
     if (!r.ok) return setError(r.error || '連線失敗')
     await load()
   }
@@ -76,25 +78,18 @@ export default function SyncPage() {
                 <code>{status.remoteUrl}</code>
               </p>
             </div>
+            {status.refreshError && (
+              <p className="field__hint field__hint--error">
+                無法取得遠端最新狀態，以下為本機快取：{status.refreshError}
+              </p>
+            )}
+
+            <SyncProfiles status={status} onChanged={load} />
+
             <div className="field">
-              <span className="field__label">裝置</span>
-              <div className="import__tags">
-                {status.devices.map((d) => (
-                  <span
-                    key={d.id}
-                    className={`import__tag ${d.id === status.deviceId ? 'import__tag--added' : ''}`}
-                  >
-                    {d.label}
-                    {d.id === status.deviceId ? '（本機）' : ''}
-                  </span>
-                ))}
-              </div>
-              <p className="field__hint">已連線。</p>
+              <span className="field__label">同步</span>
+              <p className="field__hint">一鍵雙向同步建置中。</p>
             </div>
-
-            <SyncPush onChanged={load} />
-
-            <SyncPull onChanged={load} />
 
             <div className="field">
               <button className="btn" disabled={busy} onClick={handleDisconnect}>
@@ -138,9 +133,14 @@ export default function SyncPage() {
                 用來區分不同裝置的設定，僅能含英數字、底線、點與連字號。
               </p>
             </div>
+            {status.legacy && (
+              <p className="field__hint field__hint--error">
+                目前連線的 repo 是舊版同步格式。按下方按鈕重新連線，確認後會重新初始化為新格式。
+              </p>
+            )}
             {error && <p className="field__hint field__hint--error">{error}</p>}
             <div className="field">
-              <button className="btn btn--primary" disabled={busy} onClick={handleConnect}>
+              <button className="btn btn--primary" disabled={busy} onClick={() => handleConnect()}>
                 {busy ? '連線中…' : '連線並初始化'}
               </button>
             </div>
@@ -179,6 +179,18 @@ export default function SyncPage() {
             ))}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={legacyConfirm}
+        title="重新初始化同步 repo"
+        message="此 repo 是舊版同步格式，需要重新初始化：repo 內現有內容會被清空（以一個 commit 移除，仍可從 git 歷史找回）。你本機的 ~/.claude 不受影響。要繼續嗎？"
+        confirmText="重新初始化"
+        onConfirm={() => {
+          setLegacyConfirm(false)
+          handleConnect(true)
+        }}
+        onCancel={() => setLegacyConfirm(false)}
+      />
     </section>
   )
 }

@@ -17,10 +17,11 @@ import {
   getStatus,
   connect,
   disconnect,
-  getPushPlan,
-  pushUnits,
-  previewPull,
-  applyPull
+  cleanupLegacyState,
+  addProfile,
+  renameProfile,
+  deleteProfile,
+  setSubscriptions
 } from './sync'
 
 export function registerIpc() {
@@ -115,8 +116,9 @@ export function registerIpc() {
   ipcMain.handle('usage:get', () => getUsage())
 
   // 跨裝置設定同步
+  cleanupLegacyState()
   ipcMain.handle('sync:scanLocal', () => scanLocal()) // 掃描本機 ~/.claude 白名單項目（唯讀）
-  ipcMain.handle('sync:getStatus', () => getStatus(store.get('sync')))
+  ipcMain.handle('sync:getStatus', (event, opts) => getStatus(store.get('sync'), opts))
   ipcMain.handle('sync:connect', async (event, payload) => {
     const r = await connect(payload)
     if (r.ok) {
@@ -133,10 +135,12 @@ export function registerIpc() {
     store.set('sync', { ...store.get('sync'), remoteUrl: '', deviceId: '' })
     return r
   })
-  ipcMain.handle('sync:getPushPlan', () => getPushPlan(store.get('sync')))
-  ipcMain.handle('sync:push', (event, assignments) => pushUnits(store.get('sync'), assignments))
-  ipcMain.handle('sync:previewPull', () => previewPull(store.get('sync')))
-  ipcMain.handle('sync:applyPull', () => applyPull(store.get('sync')))
+  ipcMain.handle('sync:addProfile', (event, label) => addProfile(store.get('sync'), label))
+  ipcMain.handle('sync:renameProfile', (event, id, label) =>
+    renameProfile(store.get('sync'), id, label)
+  )
+  ipcMain.handle('sync:deleteProfile', (event, id) => deleteProfile(store.get('sync'), id))
+  ipcMain.handle('sync:setSubscriptions', (event, ids) => setSubscriptions(store.get('sync'), ids))
 
   // 自動更新：手動檢查 / 下載 / 安裝（事件另由 updater 主動推送給 renderer）
   ipcMain.handle('updater:check', () => checkForUpdate())
