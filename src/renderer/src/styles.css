@@ -1585,3 +1585,11 @@ body {
 .sync-run__bulk {
   margin: 4px 0 8px;
 }
+
+.sync-warn {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px solid #e0a84c;
+  color: #e0a84c;
+}

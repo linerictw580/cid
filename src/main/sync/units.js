@@ -62,6 +62,15 @@ export function settingsKeyOf(unitPath) {
   return unitPath.startsWith(prefix) ? unitPath.slice(prefix.length) : null
 }
 
+// 可能含機密的 settings 鍵（env 常放 API key；*Helper 類會執行取得憑證的指令）。
+// 只用於 UI 警告，由使用者自行判斷是否同步。
+const SENSITIVE_KEY_RE = /env|key|token|secret|password|credential|auth/i
+
+export function looksSensitive(unitPath) {
+  const key = settingsKeyOf(unitPath)
+  return key !== null && SENSITIVE_KEY_RE.test(key)
+}
+
 // ===== 掃描 =====
 
 function readJson(p) {

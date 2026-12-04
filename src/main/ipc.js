@@ -23,7 +23,10 @@ import {
   deleteProfile,
   setSubscriptions,
   previewSync,
-  runSync
+  runSync,
+  listItems,
+  moveItem,
+  setItemIgnored
 } from './sync'
 
 export function registerIpc() {
@@ -149,6 +152,13 @@ export function registerIpc() {
     if (r.ok) store.set('sync', { ...store.get('sync'), lastSyncAt: new Date().toISOString() })
     return r
   })
+  ipcMain.handle('sync:listItems', () => listItems(store.get('sync')))
+  ipcMain.handle('sync:moveItem', (event, path, toProfile) =>
+    moveItem(store.get('sync'), path, toProfile)
+  )
+  ipcMain.handle('sync:setItemIgnored', (event, path, ignored) =>
+    setItemIgnored(store.get('sync'), path, ignored)
+  )
   ipcMain.handle('sync:openBackup', (event, dir) => {
     // 只允許開啟 CIM 自己的備份目錄
     const root = join(app.getPath('userData'), 'sync-backups')

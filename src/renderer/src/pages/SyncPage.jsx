@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import SyncProfiles from '../components/SyncProfiles'
 import SyncRun from '../components/SyncRun'
+import SyncItems from '../components/SyncItems'
 import ConfirmDialog from '../components/ConfirmDialog'
 
 // 跨裝置設定同步（設計見 docs/sync-design.md v2）
@@ -88,6 +89,8 @@ export default function SyncPage() {
             <SyncProfiles status={status} onChanged={load} />
 
             <SyncRun status={status} onSynced={load} />
+
+            <SyncItems status={status} />
 
             <div className="field">
               <button className="btn" disabled={busy} onClick={handleDisconnect}>

@@ -6,7 +6,8 @@ import {
   localUnitHash,
   repoUnitHash,
   settingsKeyOf,
-  isExcluded
+  isExcluded,
+  looksSensitive
 } from './units.js'
 import { join } from 'path'
 
@@ -126,7 +127,7 @@ export function planSync({ claudeDir, repoDir, home, deviceId, manifest, state }
     const kind = (lu && lu.kind) || (ru && ru.kind) || (settingsKeyOf(path) !== null ? 'key' : 'file')
     const isKey = settingsKeyOf(path) !== null
     const b = base[path] || null
-    const info = { path, kind, label: labelOf(path), group: groupOf(path) }
+    const info = { path, kind, label: labelOf(path), group: groupOf(path), sensitive: looksSensitive(path) }
 
     // settings.json 讀不到時，不能把「讀不到」當成「鍵被刪除」
     if (isKey && settingsError) {

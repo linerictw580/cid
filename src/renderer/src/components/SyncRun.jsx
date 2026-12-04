@@ -202,7 +202,12 @@ export default function SyncRun({ status, onSynced }) {
                 {items.map((i) => (
                   <li key={i.path} className="sync-list__row">
                     <span className="sync-run__item">
-                      <span className="sync-list__name">{unitName(i)}</span>
+                      <span className="sync-list__name">
+                        {unitName(i)}
+                        {i.sensitive && ['push', 'new', 'conflict'].includes(i.action) && (
+                          <span className="sync-warn">可能含機密，請確認後再同步</span>
+                        )}
+                      </span>
                       {reasonOf(i, profileLabel) && (
                         <span className="sync-list__count">{reasonOf(i, profileLabel)}</span>
                       )}

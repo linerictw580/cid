@@ -7,6 +7,7 @@ import { scanUnits, SETTINGS_GROUP, DIR_GROUPS } from './sync/units'
 import { planSync, summarize } from './sync/engine'
 import { readState } from './sync/state'
 import { applySync } from './sync/apply'
+import { listManaged, moveUnit, setIgnored } from './sync/manage'
 import {
   readManifest,
   addProfile as addProfileTo,
@@ -190,4 +191,24 @@ export async function runSync(cfg = {}, decisions = {}) {
     backupDir: join(app.getPath('userData'), 'sync-backups', timestamp()),
     decisions
   })
+}
+
+// ===== 項目管理 =====
+
+// 列出 repo 內所有項目與不同步清單（先對齊遠端）→ { ok, error?, units, ignored }
+export async function listItems(cfg = {}) {
+  const dir = repoDir()
+  if (!cfg.deviceId || !existsSync(join(dir, '.git')))
+    return { ok: false, error: '尚未連線到同步 repo。' }
+  const a = await alignRemote(dir)
+  if (!a.ok) return { ok: false, error: a.error }
+  return { ok: true, ...listManaged(dir) }
+}
+
+export function moveItem(cfg, path, toProfile) {
+  return moveUnit(repoDir(), path, toProfile)
+}
+
+export function setItemIgnored(cfg, path, ignored) {
+  return setIgnored(repoDir(), path, ignored)
 }

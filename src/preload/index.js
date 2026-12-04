@@ -68,6 +68,10 @@ contextBridge.exposeInMainWorld('api', {
   // 套用同步（decisions: { [unitPath]: { action, choice, profile? } }）→ { ok, error?, replan?, counts, pending, backupDir }
   syncApply: (decisions) => ipcRenderer.invoke('sync:apply', decisions),
   syncOpenBackup: (dir) => ipcRenderer.invoke('sync:openBackup', dir),
+  // 項目管理：repo 內項目與不同步清單 → { ok, error?, units: [{ path, kind, profiles, sensitive }], ignored }
+  syncListItems: () => ipcRenderer.invoke('sync:listItems'),
+  syncMoveItem: (path, toProfile) => ipcRenderer.invoke('sync:moveItem', path, toProfile),
+  syncSetItemIgnored: (path, ignored) => ipcRenderer.invoke('sync:setItemIgnored', path, ignored),
 
   // 複製文字到剪貼簿
   copyText: (text) => clipboard.writeText(text),
