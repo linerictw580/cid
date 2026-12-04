@@ -1567,3 +1567,13 @@ body {
   min-width: 0;
   word-break: break-all;
 }
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}

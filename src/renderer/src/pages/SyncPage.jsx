@@ -87,7 +87,7 @@ export default function SyncPage() {
 
             <SyncProfiles status={status} onChanged={load} />
 
-            <SyncRun status={status} />
+            <SyncRun status={status} onSynced={load} />
 
             <div className="field">
               <button className="btn" disabled={busy} onClick={handleDisconnect}>

@@ -6,6 +6,7 @@ import { probeGit } from './sync/git'
 import { scanUnits, SETTINGS_GROUP, DIR_GROUPS } from './sync/units'
 import { planSync, summarize } from './sync/engine'
 import { readState } from './sync/state'
+import { applySync } from './sync/apply'
 import {
   readManifest,
   addProfile as addProfileTo,
@@ -60,7 +61,7 @@ export function cleanupLegacyState() {
 
 // 目前同步狀態（供 UI 顯示）。cfg 由呼叫端傳入 store.get('sync')。
 // refresh 為 true 時先對齊遠端（取得其他裝置新增的 profile / 裝置），否則只讀本機 clone。
-// 回傳 { git, connected, legacy, remoteUrl, deviceId, hostname, profiles, devices, subscribed, refreshError }
+// 回傳 { git, connected, legacy, remoteUrl, deviceId, hostname, profiles, devices, subscribed, lastSyncAt, refreshError }
 export async function getStatus(cfg = {}, { refresh = false } = {}) {
   const git = await probeGit()
   const dir = repoDir()
@@ -86,6 +87,7 @@ export async function getStatus(cfg = {}, { refresh = false } = {}) {
     profiles: (m && m.profiles) || [],
     devices: (m && m.devices) || [],
     subscribed: [COMMON_ID, ...((me && me.profiles) || [])],
+    lastSyncAt: cfg.lastSyncAt || null,
     refreshError
   }
 }
@@ -164,4 +166,28 @@ export async function previewSync(cfg = {}) {
     state: readState(statePath())
   })
   return { ok: true, items, summary: summarize(items), settingsError }
+}
+
+function timestamp() {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
+}
+
+// 套用同步：重新對齊、重新計算後執行自動動作與 decisions（{ [unitPath]: { action, choice, profile? } }）。
+// 覆寫 / 刪除本機檔案前備份到 userData/sync-backups/<時間戳>。
+// 回傳 { ok, error?, replan?, counts, pending, backupDir, noChange }
+export async function runSync(cfg = {}, decisions = {}) {
+  const dir = repoDir()
+  if (!cfg.deviceId || !existsSync(join(dir, '.git')))
+    return { ok: false, error: '尚未連線到同步 repo。' }
+  return applySync({
+    claudeDir: claudeDir(),
+    repoDir: dir,
+    home: homedir(),
+    deviceId: cfg.deviceId,
+    statePath: statePath(),
+    backupDir: join(app.getPath('userData'), 'sync-backups', timestamp()),
+    decisions
+  })
 }

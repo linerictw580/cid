@@ -65,6 +65,9 @@ contextBridge.exposeInMainWorld('api', {
   syncSetSubscriptions: (ids) => ipcRenderer.invoke('sync:setSubscriptions', ids),
   // 預覽同步（對齊遠端 + 三方比對，不寫入）→ { ok, error?, items, summary, settingsError }
   syncPreview: () => ipcRenderer.invoke('sync:preview'),
+  // 套用同步（decisions: { [unitPath]: { action, choice, profile? } }）→ { ok, error?, replan?, counts, pending, backupDir }
+  syncApply: (decisions) => ipcRenderer.invoke('sync:apply', decisions),
+  syncOpenBackup: (dir) => ipcRenderer.invoke('sync:openBackup', dir),
 
   // 複製文字到剪貼簿
   copyText: (text) => clipboard.writeText(text),

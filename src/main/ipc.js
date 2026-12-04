@@ -22,7 +22,8 @@ import {
   renameProfile,
   deleteProfile,
   setSubscriptions,
-  previewSync
+  previewSync,
+  runSync
 } from './sync'
 
 export function registerIpc() {
@@ -143,6 +144,16 @@ export function registerIpc() {
   ipcMain.handle('sync:deleteProfile', (event, id) => deleteProfile(store.get('sync'), id))
   ipcMain.handle('sync:setSubscriptions', (event, ids) => setSubscriptions(store.get('sync'), ids))
   ipcMain.handle('sync:preview', () => previewSync(store.get('sync')))
+  ipcMain.handle('sync:apply', async (event, decisions) => {
+    const r = await runSync(store.get('sync'), decisions)
+    if (r.ok) store.set('sync', { ...store.get('sync'), lastSyncAt: new Date().toISOString() })
+    return r
+  })
+  ipcMain.handle('sync:openBackup', (event, dir) => {
+    // 只允許開啟 CIM 自己的備份目錄
+    const root = join(app.getPath('userData'), 'sync-backups')
+    if (typeof dir === 'string' && dir.startsWith(root)) shell.openPath(dir)
+  })
 
   // 自動更新：手動檢查 / 下載 / 安裝（事件另由 updater 主動推送給 renderer）
   ipcMain.handle('updater:check', () => checkForUpdate())

@@ -48,18 +48,32 @@ const SECTIONS = [
   }
 ]
 
-export default function SyncRun({ status }) {
-  const [busy, setBusy] = useState(false)
+function resultText(r) {
+  const c = r.counts
+  const parts = []
+  if (c.push) parts.push(`推送 ${c.push}`)
+  if (c.pull) parts.push(`拉取 ${c.pull}`)
+  if (c.deleteLocal) parts.push(`刪除本機 ${c.deleteLocal}`)
+  if (c.deleteRemote) parts.push(`從 repo 刪除 ${c.deleteRemote}`)
+  if (c.ignore) parts.push(`設為不同步 ${c.ignore}`)
+  if (c.untrack) parts.push(`停止追蹤 ${c.untrack}`)
+  return parts.length ? `同步完成：${parts.join('、')}。` : '同步完成，沒有變更。'
+}
+
+export default function SyncRun({ status, onSynced }) {
+  const [busy, setBusy] = useState(null) // 'check' | 'apply' | null
   const [error, setError] = useState(null)
   const [plan, setPlan] = useState(null)
+  const [result, setResult] = useState(null)
 
   const profileLabel = (id) => (status.profiles.find((p) => p.id === id) || {}).label || id || '—'
 
-  const check = async () => {
-    setBusy(true)
+  const check = async ({ keepResult = false } = {}) => {
+    setBusy('check')
     setError(null)
+    if (!keepResult) setResult(null)
     const r = await window.api.syncPreview()
-    setBusy(false)
+    setBusy(null)
     if (!r.ok) {
       setPlan(null)
       return setError(r.error || '檢查失敗')
@@ -67,13 +81,36 @@ export default function SyncRun({ status }) {
     setPlan(r)
   }
 
+  const apply = async (decisions = {}) => {
+    setBusy('apply')
+    setError(null)
+    setResult(null)
+    const r = await window.api.syncApply(decisions)
+    setBusy(null)
+    if (!r.ok) {
+      setError(r.error || '同步失敗')
+      if (r.replan) await check()
+      return
+    }
+    setResult(r)
+    onSynced && onSynced()
+    await check({ keepResult: true })
+  }
+
+  const autoCount = plan ? plan.summary.push + plan.summary.pull : 0
+
   return (
     <div className="field">
       <span className="field__label">同步</span>
       <div className="sync-run__bar">
-        <button className="btn btn--primary" disabled={busy} onClick={check}>
-          {busy ? '檢查中…' : '檢查變更'}
+        <button className="btn" disabled={!!busy} onClick={() => check()}>
+          {busy === 'check' ? '檢查中…' : '檢查變更'}
         </button>
+        {plan && autoCount > 0 && (
+          <button className="btn btn--primary" disabled={!!busy} onClick={() => apply()}>
+            {busy === 'apply' ? '同步中…' : '套用同步'}
+          </button>
+        )}
         {plan && (
           <span className="field__hint">
             推送 {plan.summary.push}、拉取 {plan.summary.pull}、需決定 {plan.summary.decisions}
@@ -81,7 +118,24 @@ export default function SyncRun({ status }) {
           </span>
         )}
       </div>
+      {status.lastSyncAt && !plan && (
+        <p className="field__hint">上次同步：{new Date(status.lastSyncAt).toLocaleString()}</p>
+      )}
       {error && <p className="field__hint field__hint--error">{error}</p>}
+      {result && (
+        <p className="field__hint">
+          {resultText(result)}
+          {result.backupDir && (
+            <>
+              {' '}本機被覆寫 / 刪除的檔案已備份，
+              <button className="link-btn" onClick={() => window.api.syncOpenBackup(result.backupDir)}>
+                開啟備份資料夾
+              </button>
+              。
+            </>
+          )}
+        </p>
+      )}
 
       {plan &&
         SECTIONS.map((sec) => {
@@ -115,7 +169,9 @@ export default function SyncRun({ status }) {
       {plan && plan.items.every((i) => i.action === 'none') && (
         <p className="field__hint">本機與 repo 已同步，沒有需要處理的項目。</p>
       )}
-      {plan && <p className="field__hint">套用同步建置中，目前僅預覽。</p>}
+      {plan && plan.summary.decisions > 0 && (
+        <p className="field__hint">「需要你決定」的項目暫不處理（決策介面建置中），套用同步只會執行推送與拉取。</p>
+      )}
     </div>
   )
 }

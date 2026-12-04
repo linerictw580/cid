@@ -291,7 +291,7 @@ profile 且 B ≠ ∅」→ 刪除確認。
 | 2 | Repo schema v2：連線 / 初始化 / v1 重新初始化、profile 管理（新增 / 改名 / 刪除）、裝置訂閱；移除 v1 推送 / 拉取 | ✅ 完成 |
 | 3 | 單元模型：掃描（含排除清單）、hash、settings 鍵單元、路徑範本化；`node:test` 單元測試 | ✅ 完成 |
 | 4 | 同步引擎（計算）：三方比對、預覽 UI（唯讀）；判定表單元測試 | ✅ 完成 |
-| 5 | 同步引擎（套用）：寫入本機 / repo、備份、commit + push、被拒重試、state 更新；兩裝置整合測試 | ⬜ |
+| 5 | 同步引擎（套用）：寫入本機 / repo、備份、commit + push、被拒重試、state 更新；兩裝置整合測試 | ✅ 完成 |
 | 6 | 決策 UI：新項目指派 profile / 不同步（含批次指派，首次同步時所有項目都是新項目）、衝突選擇、刪除確認 | ⬜ |
 | 7 | 項目管理：檢視所有單元與其 profile、改變歸屬、取消 / 恢復 ignored、機密鍵警告 | ⬜ |
 | 8 | 收尾：README、移除 v1 殘留、退役 `~/.claude/.git` 的指引 | ⬜ |
@@ -307,6 +307,7 @@ profile 且 B ≠ ∅」→ 刪除確認。
 - `src/main/sync/units.js` — 單元模型：白名單 / 排除清單掃描、內容 hash、settings 鍵級讀寫、`{{HOME}}` 範本化
 - `src/main/sync/engine.js` — 三方比對：`classify`（單一單元判定表）與 `planSync`（整體計畫）
 - `src/main/sync/state.js` — 本機同步狀態 `userData/sync-state.json`（每單元 `{ hash, profile }`）
+- `src/main/sync/apply.js` — 套用同步：在 commitMutation 內重算計畫、驗證決策是否仍有效、寫入本機 / repo、成功後更新同步狀態
 - `test/*.test.js` — `npm test`（`node:test`）；`src/main/sync/` 內的 import 需寫明 `.js` 副檔名才能在 Node 直接載入
 - `src/main/store.js` — `sync` 持久化 key（deviceId / remoteUrl / lastSyncAt）
 - `src/main/ipc.js` — `sync:*` IPC handlers
