@@ -1543,3 +1543,12 @@ body {
   flex: 1;
 }
 
+.unit-group {
+  margin-bottom: 10px;
+}
+
+.unit-group__title {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin: 6px 0 4px;
+}

@@ -289,7 +289,7 @@ profile 且 B ≠ ∅」→ 刪除確認。
 |---|---|---|
 | 1 | 設計文件 v2（本文件） | ✅ 完成 |
 | 2 | Repo schema v2：連線 / 初始化 / v1 重新初始化、profile 管理（新增 / 改名 / 刪除）、裝置訂閱；移除 v1 推送 / 拉取 | ✅ 完成 |
-| 3 | 單元模型：掃描（含排除清單）、hash、settings 鍵單元、路徑範本化；`node:test` 單元測試 | ⬜ |
+| 3 | 單元模型：掃描（含排除清單）、hash、settings 鍵單元、路徑範本化；`node:test` 單元測試 | ✅ 完成 |
 | 4 | 同步引擎（計算）：三方比對、預覽 UI（唯讀）；判定表單元測試 | ⬜ |
 | 5 | 同步引擎（套用）：寫入本機 / repo、備份、commit + push、被拒重試、state 更新；兩裝置整合測試 | ⬜ |
 | 6 | 決策 UI：新項目指派 profile / 不同步、衝突選擇、刪除確認 | ⬜ |
@@ -304,6 +304,7 @@ profile 且 B ≠ ∅」→ 刪除確認。
 - `src/main/sync/git.js` — git 執行、能力探測、push 被拒判定
 - `src/main/sync/manifest.js` — manifest 讀寫與 profile / 裝置操作（純邏輯）
 - `src/main/sync/repo.js` — 本機 clone 管理：對齊遠端、commit + push 與被拒重試、連線 / v1 重新初始化
+- `src/main/sync/units.js` — 單元模型：白名單 / 排除清單掃描、內容 hash、settings 鍵級讀寫、`{{HOME}}` 範本化
 - `test/*.test.js` — `npm test`（`node:test`）；`src/main/sync/` 內的 import 需寫明 `.js` 副檔名才能在 Node 直接載入
 - `src/main/store.js` — `sync` 持久化 key（deviceId / remoteUrl / lastSyncAt）
 - `src/main/ipc.js` — `sync:*` IPC handlers

@@ -147,33 +147,33 @@ export default function SyncPage() {
           </>
         )}
 
-        {/* ---- 本機項目掃描（唯讀） ---- */}
+        {/* ---- 本機同步單元（唯讀） ---- */}
         <div className="field">
           <span className="field__label">本機使用者層級設定</span>
           <p className="field__hint">
-            偵測到的 <code>~/.claude</code> 可同步項目如下（機密與 <code>*.local</code>、session
-            歷史永不納入）。
+            偵測到的 <code>~/.claude</code> 可同步項目如下。機密、<code>*.local</code>、session
+            歷史與 Claude 帳號同步的 skills 永不納入。
           </p>
+          {scan?.settingsError && (
+            <p className="field__hint field__hint--error">{scan.settingsError}</p>
+          )}
           {scan &&
-            (scan.items.some((i) => i.exists) ? (
-              <ul className="sync-list">
-                {scan.items.map((item) => (
-                  <li
-                    key={item.key}
-                    className={`sync-list__row ${item.exists ? '' : 'is-absent'}`}
-                  >
-                    <span className="sync-list__name">
-                      {item.label}
-                      {item.type === 'dir' && item.exists && item.childCount != null && (
-                        <span className="sync-list__count">· {item.childCount} 項</span>
-                      )}
-                    </span>
-                    <span className={`sync-list__tag ${item.exists ? 'is-present' : ''}`}>
-                      {item.exists ? '偵測到' : '未建立'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            (scan.groups.length > 0 ? (
+              scan.groups.map((g) => (
+                <div key={g.key} className="unit-group">
+                  <div className="unit-group__title">
+                    {g.label}
+                    <span className="sync-list__count">· {g.units.length} 項</span>
+                  </div>
+                  <ul className="sync-list">
+                    {g.units.map((u) => (
+                      <li key={u.path} className="sync-list__row">
+                        <span className="sync-list__name">{u.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))
             ) : (
               <p className="empty">尚未偵測到可同步的使用者層級設定。</p>
             ))}
